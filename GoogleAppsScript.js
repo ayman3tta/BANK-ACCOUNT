@@ -14,7 +14,8 @@ var SHEETS = {
   expected: 'إيرادات متوقعة للشهر القادم',
   expectedExp: 'مصاريف متوقعة للشهر القادم',
   settings: 'الأرصدة والدهب',
-  logs: 'سجل التعديلات'
+  logs: 'سجل التعديلات',
+  myPurchases: 'مشترياتي الشخصية'
 };
 
 // إنشاء قائمة مخصصة في شريط أدوات Google Sheets
@@ -243,6 +244,7 @@ function undoAndDeleteLogAtRow(sheet, row) {
   else if (section.indexOf('إيرادات بدر') !== -1) targetSheetName = SHEETS.badrI;
   else if (section.indexOf('مصاريف متوقعة') !== -1) targetSheetName = SHEETS.expectedExp;
   else if (section.indexOf('توقعات') !== -1 || section.indexOf('إيرادات متوقعة') !== -1) targetSheetName = SHEETS.expected;
+  else if (section.indexOf('مشترياتي') !== -1) targetSheetName = SHEETS.myPurchases;
 
   if (targetSheetName) {
     var tSheet = ss.getSheetByName(targetSheetName) || (targetSheetName === SHEETS.expected ? ss.getSheetByName('توقعات الشهر القادم') : null);
@@ -271,14 +273,14 @@ function undoAndDeleteLogAtRow(sheet, row) {
       if (foundRow !== -1) {
         tSheet.getRange(foundRow, 2).setValue(itemName);
         tSheet.getRange(foundRow, 3).setValue(parseFloat(oldVal) || 0);
-        var isDated = (targetSheetName === SHEETS.exp || targetSheetName === SHEETS.osamaI);
+        var isDated = (targetSheetName === SHEETS.exp || targetSheetName === SHEETS.osamaI || targetSheetName === SHEETS.myPurchases);
         if (isDated) tSheet.getRange(foundRow, 5).setValue(timeStr + ' (مسترجع)');
         else tSheet.getRange(foundRow, 4).setValue(timeStr + ' (مسترجع)');
         success = true;
         msg = 'تم حذف التعديل واسترجاع قيمة "' + itemName + '" الأصلية (' + oldVal + ' ج) بنجاح!';
       } else {
         if (actionType.indexOf('حذف') !== -1 && itemName) {
-          var isDated2 = (targetSheetName === SHEETS.exp || targetSheetName === SHEETS.osamaI);
+          var isDated2 = (targetSheetName === SHEETS.exp || targetSheetName === SHEETS.osamaI || targetSheetName === SHEETS.myPurchases);
           var newRow = isDated2 
             ? [itemId || Date.now(), itemName, parseFloat(oldVal) || 0, new Date().toISOString().slice(0, 10), timeStr + ' (مسترجع)']
             : [itemId || Date.now(), itemName, parseFloat(oldVal) || 0, timeStr + ' (مسترجع)'];
@@ -347,6 +349,7 @@ function getAllData() {
   getOrCreateSheet(SHEETS.badrI, ['ID', 'البند', 'المبلغ', 'تاريخ ووقت آخر تعديل']);
   getOrCreateSheet(SHEETS.expected, ['ID', 'البند المتوقع', 'المبلغ المتوقع', 'تاريخ ووقت التعديل'], '#0284c7');
   getOrCreateSheet(SHEETS.settings, ['المفتاح', 'الوصف', 'القيمة', 'تاريخ ووقت آخر تعديل']);
+  getOrCreateSheet(SHEETS.myPurchases, ['ID', 'البند', 'المبلغ', 'التاريخ', 'تاريخ ووقت آخر تعديل'], '#b45309');
   
   var data = {
     bank: 0,
@@ -358,6 +361,7 @@ function getAllData() {
     badrI: [],
     expected: [],
     expectedExp: [],
+    myPurchases: [],
     g21: { g: 0, p: 0 },
     g24: { g: 0, p: 0 },
     logs: []
@@ -385,6 +389,7 @@ function getAllData() {
   data.badrI = readListSimple(ss.getSheetByName(SHEETS.badrI));
   data.expected = readListSimple(ss.getSheetByName(SHEETS.expected) || ss.getSheetByName('توقعات الشهر القادم'));
   data.expectedExp = readListSimple(ss.getSheetByName(SHEETS.expectedExp));
+  data.myPurchases = readListWithDate(ss.getSheetByName(SHEETS.myPurchases));
   data.logs = readLogs(ss.getSheetByName(SHEETS.logs));
   
   return data;
@@ -543,6 +548,15 @@ function uploadAllData(data) {
     });
     expctExpSheet.getRange(2, 1, expctExpRows.length, 4).setValues(expctExpRows);
   }
+
+  var myPurchasesSheet = getOrCreateSheet(SHEETS.myPurchases, ['ID', 'البند', 'المبلغ', 'التاريخ', 'تاريخ ووقت آخر تعديل'], '#b45309');
+  clearSheetData(myPurchasesSheet);
+  if (data.myPurchases && data.myPurchases.length > 0) {
+    var myRows = data.myPurchases.map(function(x) {
+      return [x.id, x.n, x.a, x.d || '', x.updatedAt || timeStr];
+    });
+    myPurchasesSheet.getRange(2, 1, myRows.length, 5).setValues(myRows);
+  }
 }
 
 function clearSheetData(sheet) {
@@ -591,11 +605,11 @@ function addRecord(listName, item) {
   var sheetName = SHEETS[listName];
   if (!sheetName) throw new Error('قائمة غير صالحة');
   
-  var isDated = (listName === 'exp' || listName === 'osamaI');
+  var isDated = (listName === 'exp' || listName === 'osamaI' || listName === 'myPurchases');
   var headers = isDated 
     ? ['ID', 'البند', 'المبلغ', 'التاريخ', 'تاريخ ووقت آخر تعديل'] 
     : ['ID', 'البند', 'المبلغ', 'تاريخ ووقت آخر تعديل'];
-  var sheet = getOrCreateSheet(sheetName, headers, listName === 'osamaI' ? '#8b5cf6' : undefined);
+  var sheet = getOrCreateSheet(sheetName, headers, listName === 'osamaI' ? '#8b5cf6' : (listName === 'myPurchases' ? '#b45309' : undefined));
   var timeStr = formatDateTime(new Date());
   
   var row = isDated
@@ -609,7 +623,8 @@ function addRecord(listName, item) {
                 listName === 'badrE' ? 'مصاريف بدر' : 
                 listName === 'badrI' ? 'إيرادات بدر' : 
                 listName === 'expected' ? 'إيرادات متوقعة للشهر القادم' : 
-                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 'أخرى';
+                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 
+                listName === 'myPurchases' ? 'مشترياتي الشخصية' : 'أخرى';
   addLog('➕ إضافة بند', secName, item.id, item.n, '', item.a, 'إضافة ' + item.n + ' بمبلغ ' + item.a + ' ج');
 }
 
@@ -642,7 +657,7 @@ function updateRecord(listName, item, oldItem) {
     return;
   }
   
-  var isDated = (listName === 'exp' || listName === 'osamaI');
+  var isDated = (listName === 'exp' || listName === 'osamaI' || listName === 'myPurchases');
   sheet.getRange(rowIndex, 2).setValue(item.n);
   sheet.getRange(rowIndex, 3).setValue(item.a);
   if (isDated) {
@@ -657,7 +672,8 @@ function updateRecord(listName, item, oldItem) {
                 listName === 'badrE' ? 'مصاريف بدر' : 
                 listName === 'badrI' ? 'إيرادات بدر' : 
                 listName === 'expected' ? 'إيرادات متوقعة للشهر القادم' : 
-                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 'أخرى';
+                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 
+                listName === 'myPurchases' ? 'مشترياتي الشخصية' : 'أخرى';
   var details = 'تعديل البند من "' + oldName + ' (' + oldAmt + ' ج)" إلى "' + item.n + ' (' + item.a + ' ج)"';
   addLog('✏️ تعديل بند', secName, item.id, oldName, oldAmt, item.a, details);
 }
@@ -688,7 +704,8 @@ function deleteRecord(listName, id, oldItem) {
                 listName === 'badrE' ? 'مصاريف بدر' : 
                 listName === 'badrI' ? 'إيرادات بدر' : 
                 listName === 'expected' ? 'إيرادات متوقعة للشهر القادم' : 
-                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 'أخرى';
+                listName === 'expectedExp' ? 'مصاريف متوقعة للشهر القادم' : 
+                listName === 'myPurchases' ? 'مشترياتي الشخصية' : 'أخرى';
   addLog('🗑️ حذف بند', secName, id, oldName, oldAmt, 0, 'حذف بند "' + oldName + '" نهائياً');
 }
 

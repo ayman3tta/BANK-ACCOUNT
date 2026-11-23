@@ -352,6 +352,7 @@ function ic(name, size, cls) {
     exp: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
     badr: '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
     gold: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" x2="21" y1="6" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
@@ -439,14 +440,14 @@ function seed(){
       ['ايجار شهر 8',2000],['تأمين',1000],['ايجار شهر 8',2000]
     ].map(function(x,i){return {id:200+i,n:x[0],a:x[1]};}),
     g21:{g:280,p:6100},g24:{g:72.5,p:7100},
-    expected:[],expectedExp:[]
+    expected:[],expectedExp:[],myPurchases:[]
   };
 }
 var S;
 try{S=JSON.parse(localStorage.getItem(K));}catch(e){}
 if(!S)S=seed();
 if(S.logs){delete S.logs;save();}
-['expected','expectedExp','inc','osamaI'].forEach(function(k){if(!S[k])S[k]=[];});
+['expected','expectedExp','inc','osamaI','myPurchases'].forEach(function(k){if(!S[k])S[k]=[];});
 function save(){try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}}
 function toast(msg){
   var t=document.getElementById('toast');if(!t)return;
@@ -534,7 +535,7 @@ function fetchSheet(manual){
         if(typeof d.sister==='number'&&S.sister!==d.sister){S.sister=d.sister;changed=true;}
         if(d.g21&&((S.g21&&S.g21.g)!==d.g21.g||(S.g21&&S.g21.p)!==d.g21.p)){S.g21=d.g21;changed=true;}
         if(d.g24&&((S.g24&&S.g24.g)!==d.g24.g||(S.g24&&S.g24.p)!==d.g24.p)){S.g24=d.g24;changed=true;}
-        ['exp','inc','badrE','badrI','osamaI','expected','expectedExp'].forEach(function(k){
+        ['exp','inc','badrE','badrI','osamaI','expected','expectedExp','myPurchases'].forEach(function(k){
           if(Array.isArray(d[k])){
             if(JSON.stringify(S[k]||[])!==JSON.stringify(d[k])){
               S[k]=d[k];changed=true;
@@ -597,7 +598,7 @@ function setG(k,f,v){
   save();render();syncSettings(old);
 }
 function getSecName(list){
-  var mp={exp:'مصاريف البيت',osamaI:'إيرادات أسامة',badrE:'مصاريف بدر',badrI:'إيرادات بدر',expected:'إيرادات متوقعة',expectedExp:'مصاريف متوقعة'};
+  var mp={exp:'مصاريف البيت',osamaI:'إيرادات أسامة',badrE:'مصاريف بدر',badrI:'إيرادات بدر',expected:'إيرادات متوقعة',expectedExp:'مصاريف متوقعة',myPurchases:'مشترياتي الشخصية'};
   return mp[list]||list;
 }
 function addItem(list,hasDate){
@@ -652,6 +653,7 @@ function openAddSheet(){
   var lists={
     home:[
       {list:'exp',sub:'house',label:'مصروف للبيت',hasDate:true},
+      {list:'myPurchases',label:'مشتريات ليا (شخصية)',hasDate:true},
       {list:'exp',sub:'osama',label:'تحويل لأسامة (مصروف)',hasDate:true},
       {list:'osamaI',sub:'osama_in',label:'إيراد / سداد من أسامة',hasDate:true},
       {list:'badrE',label:'مصروف بدر',hasDate:false},
@@ -663,6 +665,7 @@ function openAddSheet(){
     ],
     exp:[
       {list:'exp',sub:'house',label:'مصروف للبيت',hasDate:true},
+      {list:'myPurchases',label:'مشتريات ليا (شخصية)',hasDate:true},
       {list:'exp',sub:'osama',label:'تحويل لأسامة (مصروف)',hasDate:true},
       {list:'osamaI',sub:'osama_in',label:'إيراد / سداد من أسامة',hasDate:true},
       {list:'badrE',label:'مصروف لشقة بدر',hasDate:false}
@@ -701,6 +704,8 @@ function openAddSheet(){
         nInput.placeholder='مثلاً: تحويل بنكي، قسط، كاش (أو اتركه فارغاً)';
       }else if(o.sub==='osama_in'||o.list==='osamaI'){
         nInput.placeholder='مثلاً: سداد قسط، دفعة كاش، إيراد (أو اتركه فارغاً)';
+      }else if(o.list==='myPurchases'){
+        nInput.placeholder='مثلاً: قميص، كوتشي، نظارة، كورس';
       }else if(o.list==='badrE'||o.list==='badrI'){
         nInput.placeholder='مثلاً: سباكة، إيجار، عداد مياه';
       }else{
@@ -876,6 +881,123 @@ function toggleSection(id){
     body.style.opacity=isOpen?'1':'0';
   }
 }
+function openMyPurchases(){
+  if(!S.myPurchases) S.myPurchases = [];
+  var list = S.myPurchases.slice().sort(function(a,b){
+    return (b.d || '').localeCompare(a.d || '') || (b.id - a.id);
+  });
+  var total = sum(list);
+  var count = list.length;
+
+  var itemsHtml = '';
+  if(count === 0){
+    itemsHtml = '<div style="text-align:center;padding:24px 10px;color:var(--muted);font-size:13px">'+
+      ic('bag',32,'style="margin-bottom:8px;opacity:0.35;display:block;margin-inline:auto"')+
+      'لا توجد مشتريات شخصية مسجلة بعد<br><span style="font-size:11.5px">أضف ما اشتريته لنفسك من النموذج أدناه</span></div>';
+  } else {
+    itemsHtml = list.map(function(item){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px">'+
+        '<div>'+
+          '<div style="font-weight:800;font-size:13.5px;color:var(--ink)">'+esc(item.n)+'</div>'+
+          '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+(item.d || '')+'</div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:10px">'+
+          '<span style="font-weight:900;font-size:14px;color:var(--acc)">'+m(item.a)+' ج</span>'+
+          '<button onclick="openEditMyPurchase('+item.id+')" title="تعديل" style="border:none;background:none;color:var(--muted);cursor:pointer;padding:4px;display:flex;align-items:center">'+ic('edit',14)+'</button>'+
+          '<button onclick="delMyPurchase('+item.id+')" title="حذف" style="border:none;background:none;color:var(--neg);cursor:pointer;padding:4px;display:flex;align-items:center">'+ic('del',14)+'</button>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }
+
+  var html = '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" style="max-height:85vh;overflow-y:auto">'+
+    '<div class="sheet-head"><h2>'+ic('bag',18)+' مشترياتي الأخيرة</h2><button class="sheet-close" onclick="closeModal()">'+ic('close',18)+'</button></div>'+
+
+    '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:14px 16px;text-align:center;margin-bottom:14px">'+
+      '<div style="font-size:12px;font-weight:700;color:var(--muted)">إجمالي مشترياتي</div>'+
+      '<div style="font-size:26px;font-weight:900;color:var(--acc);margin:4px 0">'+m(total)+' <small style="font-size:13px;font-weight:700">ج</small></div>'+
+      '<div style="font-size:11.5px;color:var(--muted)">'+count+' بند اشتريته لنفسي</div>'+
+    '</div>'+
+
+    '<div style="background:var(--surface2);border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--border)">'+
+      '<div style="font-weight:800;font-size:12.5px;margin-bottom:8px;color:var(--ink)">＋ إضافة مشترى جديد ليا</div>'+
+      '<div style="display:flex;gap:8px;margin-bottom:8px">'+
+        '<input id="my_n" placeholder="اسم الحاجة (مثلاً: كوتشي، قميص)" style="flex:2;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;background:var(--surface);color:var(--ink)">'+
+        '<input id="my_a" type="number" inputmode="decimal" placeholder="المبلغ" style="flex:1;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;background:var(--surface);color:var(--ink)">'+
+      '</div>'+
+      '<div style="display:flex;gap:8px;align-items:center">'+
+        '<input id="my_d" type="date" value="'+today()+'" style="flex:1;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:12px;background:var(--surface);color:var(--ink)">'+
+        '<button class="btn btn-primary btn-sm" onclick="addMyPurchaseFromModal()" style="padding:9px 18px;font-size:12.5px;font-weight:800;white-space:nowrap">'+ic('plus',14)+' إضافة</button>'+
+      '</div>'+
+    '</div>'+
+
+    '<div style="font-weight:800;font-size:12.5px;color:var(--muted);margin-bottom:8px">الحاجات اللي اشتريتها:</div>'+
+    itemsHtml +
+  '</div></div>';
+
+  document.getElementById('modal-root').innerHTML = html;
+  setTimeout(function(){ var el = document.getElementById('my_n'); if(el) el.focus(); }, 60);
+}
+
+function addMyPurchaseFromModal(){
+  var n = (document.getElementById('my_n') || {}).value || '';
+  var a = parseFloat((document.getElementById('my_a') || {}).value);
+  var d = (document.getElementById('my_d') || {}).value || today();
+  n = n.trim();
+  if(!n || !(a >= 0)){ alert('اكتب اسم الحاجة والمبلغ'); return; }
+  var o = { id: Date.now(), n: n, a: a, d: d, updatedAt: fmtDT() };
+  if(!S.myPurchases) S.myPurchases = [];
+  S.myPurchases.push(o);
+  logEntry('إضافة', getSecName('myPurchases'), n, 0, a, 'إضافة "' + n + '" بمبلغ ' + m(a) + ' ج', o.id);
+  save();
+  toast('تمت الإضافة');
+  if(sheetUrl) postSheet({ action: 'add', list: 'myPurchases', item: o }, function(r){ if(r.success) toast('تم الحفظ في الشيت'); });
+  openMyPurchases();
+}
+
+function delMyPurchase(id){
+  if(!confirm('هل تريد حذف هذا المشترى؟')) return;
+  var item = (S.myPurchases || []).find(function(x){ return x.id === id; });
+  if(item) logEntry('حذف', getSecName('myPurchases'), item.n, item.a, 0, 'حذف "' + item.n + '"', Date.now());
+  S.myPurchases = (S.myPurchases || []).filter(function(x){ return x.id !== id; });
+  save();
+  toast('تم الحذف');
+  if(sheetUrl) postSheet({ action: 'delete', list: 'myPurchases', id: id, oldItem: item ? { n: item.n, a: item.a } : null });
+  openMyPurchases();
+}
+
+function openEditMyPurchase(id){
+  var item = (S.myPurchases || []).find(function(x){ return x.id === id; });
+  if(!item) return;
+  var html = '<div class="overlay" onclick="if(event.target===this)openMyPurchases()"><div class="sheet">'+
+    '<div class="sheet-head"><h2>'+ic('edit',18)+' تعديل المشترى</h2><button class="sheet-close" onclick="openMyPurchases()">'+ic('close',18)+'</button></div>'+
+    '<div class="field"><label>اسم الحاجة</label><input id="edit_my_n" value="'+esc(item.n)+'"></div>'+
+    '<div class="field"><label>المبلغ (جنيه)</label><input id="edit_my_a" type="number" inputmode="decimal" value="'+item.a+'"></div>'+
+    '<div class="field"><label>التاريخ</label><input id="edit_my_d" type="date" value="'+(item.d || today())+'"></div>'+
+    '<div class="btn-row">'+
+      '<button class="btn btn-primary" onclick="saveEditMyPurchase('+id+')">'+ic('check',16)+' حفظ</button>'+
+      '<button class="btn btn-ghost" onclick="openMyPurchases()">إلغاء</button>'+
+    '</div></div></div>';
+  document.getElementById('modal-root').innerHTML = html;
+  setTimeout(function(){ var el = document.getElementById('edit_my_n'); if(el) el.focus(); }, 60);
+}
+
+function saveEditMyPurchase(id){
+  var n = (document.getElementById('edit_my_n').value || '').trim();
+  var a = parseFloat(document.getElementById('edit_my_a').value);
+  var d = (document.getElementById('edit_my_d').value || today());
+  if(!n || !(a >= 0)){ alert('اكتب اسم الحاجة والمبلغ'); return; }
+  var item = (S.myPurchases || []).find(function(x){ return x.id === id; });
+  if(!item) return;
+  var oi = { n: item.n, a: item.a, d: item.d };
+  item.n = n; item.a = a; item.d = d; item.updatedAt = fmtDT();
+  logEntry('تعديل', getSecName('myPurchases'), item.n, oi.a, item.a, 'من "' + oi.n + '" إلى "' + item.n + '"', Date.now());
+  save();
+  toast('تم التعديل');
+  if(sheetUrl) postSheet({ action: 'update', list: 'myPurchases', item: item, oldItem: oi }, function(r){ if(r.success) toast('تم الحفظ في الشيت'); });
+  openMyPurchases();
+}
+
 function printSummaryPDF(){
   var c = C();
   var dtStr = fmtDT();
@@ -1001,6 +1123,7 @@ function view(){
     '</div>'+
     '<div class="hdr-actions">'+
       '<span id="sync-pill" class="sync-pill" onclick="openSettings()" style="cursor:pointer"><span class="sync-dot"></span>'+(sheetUrl?'متصل':'ربط')+'</span>'+
+      '<button class="hdr-btn" onclick="openMyPurchases()" title="مشترياتي الأخيرة ليا">'+ic('bag',18)+'</button>'+
       '<button class="hdr-btn" onclick="printSummaryPDF()" title="تحميل ملخص PDF">'+ic('pdf',18)+'</button>'+
       '<button class="hdr-btn" onclick="openSettings()" title="الإعدادات">'+ic('settings',18)+'</button>'+
     '</div>';
