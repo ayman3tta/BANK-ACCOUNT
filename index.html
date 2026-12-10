@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حساب البيت">
 <meta name="description" content="تطبيق حساب البيت - متابعة أموالك بسهولة">
 <title>حساب البيت</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* ── Tokens ── */
@@ -330,6 +335,28 @@ body {
 .connect-banner:active { transform: scale(.98); }
 .cb-title { font-size: 14px; font-weight: 800; color: var(--acc); margin-bottom: 2px; }
 .cb-sub { font-size: 12px; color: var(--muted); }
+.install-banner {
+  background: var(--acc-light); border: 1.5px solid #c7d2fe; border-radius: var(--r);
+  padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; cursor: pointer;
+}
+.install-banner:active { transform: scale(.99); }
+.ib-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ib-icon {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--acc); color: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ib-title { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.ib-sub { font-size: 11.5px; color: var(--ink-sub); }
+.ib-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ib-btn {
+  background: var(--acc); color: #fff; border: none; border-radius: 10px;
+  padding: 7px 12px; font: 700 12px/1 'Cairo', sans-serif; cursor: pointer;
+}
+.ib-close {
+  background: transparent; color: var(--muted); border: none; width: 26px; height: 26px;
+  border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -794,7 +821,7 @@ function openSettings(){
   var html='<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet">'+
     '<div class="sheet-head"><h2>'+ic('settings',18)+' الإعدادات</h2><button class="sheet-close" onclick="closeModal()">'+ic('close',18)+'</button></div>'+
     '<div style="display:flex;gap:8px;margin-bottom:16px">'+
-      ''+
+      (!isStandaloneApp()?'<button class="btn btn-primary btn-sm" style="flex:1" onclick="promptInstallApp()">'+ic('phone',14)+' تثبيت كتطبيق على الموبايل</button>':'')+
       (linked?'<button class="btn btn-ghost btn-sm" style="flex:1" onclick="fetchSheet(true);closeModal()">'+ic('refresh',14)+' تحديث</button>':'')+
     '</div>'+
     '<div class="sheet-steps"><b>ربط Google Sheets:</b><br><ol>'+
@@ -1204,7 +1231,18 @@ function view(){
         '<div class="cb-sub">احفظ بياناتك سحابياً وفعّل المزامنة التلقائية</div>'+
       '</div>':
       '<p class="hint" style="text-align:center;padding:6px 0">متصل بـ Google Sheet · كل العمليات محفوظة تلقائياً</p>';
-    return zeroBanner+hero+stats+fcBanner+bkHtml+houseCard+sheetBanner;
+    var installBanner=(deferredInstallPrompt&&!installBannerDismissed&&!isStandaloneApp())?
+      '<div class="install-banner" onclick="promptInstallApp()">'+
+        '<div class="ib-info">'+
+          '<div class="ib-icon">'+ic('phone',18)+'</div>'+
+          '<div><div class="ib-title">تثبيت حساب البيت كتطبيق</div><div class="ib-sub">افتحه مباشرة من شاشة الموبايل مثل التطبيقات</div></div>'+
+        '</div>'+
+        '<div class="ib-actions">'+
+          '<button class="ib-btn" onclick="event.stopPropagation();promptInstallApp()">تثبيت</button>'+
+          '<button class="ib-close" onclick="dismissInstallBanner(event)" title="إخفاء">'+ic('close',14)+'</button>'+
+        '</div>'+
+      '</div>':'';
+    return zeroBanner+installBanner+hero+stats+fcBanner+bkHtml+houseCard+sheetBanner;
   }
   if(tab==='forecast'){
     var diff=c.proj-c.mine;
@@ -1349,6 +1387,44 @@ function render(){
     return '<button class="nav-btn'+(tab===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+
       '<span class="ni">'+ic(t[0],22)+'</span><span class="nl">'+t[1]+'</span></button>';
   }).join('');
+}
+var deferredInstallPrompt=null;
+var installBannerDismissed=false;
+function isStandaloneApp(){
+  return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  render();
+});
+window.addEventListener('appinstalled',function(){
+  deferredInstallPrompt=null;
+  toast('تم تثبيت التطبيق بنجاح');
+  render();
+});
+function promptInstallApp(){
+  if(!deferredInstallPrompt){
+    alert('لتثبيت التطبيق على التليفون:\nافتح الموقع من متصفح Chrome واضغط على القائمة (⋮) ثم اختر "Install app" أو "تثبيت التطبيق".');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(function(res){
+    if(res&&res.outcome==='accepted'){deferredInstallPrompt=null;}
+    render();
+  });
+}
+function dismissInstallBanner(ev){
+  if(ev)ev.stopPropagation();
+  installBannerDismissed=true;
+  render();
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(err){
+      console.warn('SW registration failed:',err);
+    });
+  });
 }
 render();
 if(sheetUrl)fetchSheet(false);
